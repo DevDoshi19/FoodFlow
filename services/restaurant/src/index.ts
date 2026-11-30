@@ -10,7 +10,10 @@ import express from 'express';
 import dotenv from "dotenv";
 import connectDB from './config/db.js';
 import restaurantRoute from './routes/restaurant.js';
+import itemsRoutes from './routes/menuitems.js';
+
 import cors from 'cors';
+
 
 dotenv.config();
 
@@ -27,6 +30,7 @@ app.use(express.urlencoded({
     extended: true
 }));
 app.use("/api/restaurant" ,restaurantRoute)
+app.use("/api/items" ,itemsRoutes)
 app.listen(PORT, () => {
   console.log(`Restaurant Service is running on port ${PORT}`);
   connectDB();

@@ -1,0 +1,155 @@
+import axios from "axios";
+import getBuffer from "../config/datauri.js";
+import { AuthenticatedRequest } from "../middlewares/isAuth.js";
+import tryCatch from "../middlewares/tryCatch.js";
+import Restaurant from "../models/Restaurant.js";
+import MenuItem from "../models/MenuItems.js";
+
+export const addMenuItems = tryCatch(async(req:AuthenticatedRequest,res)=>{
+
+    if(!req.user){
+        return res.status(401).json(
+            {
+                message:"Unauthorized, Please login !"
+            });
+    }
+
+    const restaurant = await Restaurant.findOne({ownerId:req.user._id});
+
+    if (!restaurant) {
+        return res.status(404).json(
+            {
+                message:"Restaurant not found for this user"
+            });
+    }
+
+    const {name,description,price} = req.body;
+    if (!name || !description || !price) {
+        return res.status(400).json(
+            {
+                message:"Missing required fields"
+            });
+    }
+
+    const file = req.file;
+    if (!file){
+        return res.status(400).json({
+            message: "Missing file (Image) !"
+        });
+    }
+
+    const fileBuffer = getBuffer(file);
+
+    if (!fileBuffer?.content) {
+        return res.status(500).json({
+            message: "Failed to create file buffer !!"
+        });
+    }
+   
+    const {data:uploadResult} = await axios.post(`${process.env.UTILS_SERVICE_URL}/api/upload`,
+                                {
+                                    buffer:fileBuffer.content,
+                                }                          
+                            )
+                    
+    const item = await MenuItem.create({
+        name,
+        description,
+        price,
+        restaurantId:restaurant._id,
+        image:uploadResult.url,
+    })
+
+    res.status(201).json(
+        {
+            message:"Menu item added successfully",
+            item
+        }
+    );
+  
+})
+
+export const getAllItems = tryCatch(async(req:AuthenticatedRequest,res)=>{
+
+    const {id} = req.params;
+    if (!id){
+        return res.status(400).json(
+            {
+                message:"Missing restaurant id"
+            });
+    }
+
+    // const restaurant = await Restaurant.findOne({ownerId:id});
+
+    // if (!restaurant) {
+    //     return res.status(404).json(
+    //         {
+    //             message:"Restaurant not found for this user"
+    //         });
+    // }
+
+    const items = await MenuItem.find({restaurantId:id});
+    res.json(
+        {
+            message:"Menu items fetched successfully",
+            items
+        }
+    );
+})
+
+export const deleteMenuItem = tryCatch(async(req:AuthenticatedRequest,res)=>{
+
+    if (!req.user){
+        return res.status(401).json(
+            {
+                message:"Unauthorized, Cann't be deleted !"
+            });
+    }
+
+    const {itemId} = req.params;
+    if (!itemId){
+        return res.status(400).json(
+            {
+                message:"Missing item id"
+            });
+    }
+
+    const item = await MenuItem.findById(itemId);
+    if (!item){
+        return res.status(404).json(
+            {
+                message:"Menu item not found"
+            });
+    }
+
+    const restaurant = await Restaurant.findOne({
+        _id:item.restaurantId,
+        ownerId:req.user._id
+    });
+    
+    if (!restaurant){
+        return res.status(404).json(
+            {
+                message:"Restaurant not found for this user"
+            });
+    }
+
+    await item.deleteOne();
+
+    res.status(200).json(
+        {
+            message:"Menu item deleted successfully"
+        }
+    );
+
+})
+
+export const toggleMenuItemAvailability = tryCatch(async(req:AuthenticatedRequest,res)=>{
+    if (!req.user){
+        return res.status(401).json(
+            {
+                message:"Unauthorized, Cann't be updated !"
+            });
+    }
+    
+})

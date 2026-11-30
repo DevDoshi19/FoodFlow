@@ -16,7 +16,7 @@ const schema = new Schema<IMenuItems>({
         type:Schema.Types.ObjectId,
         ref:'Restaurant',
         required:true,
-        index:true,
+        index:true,  
     },
     name:{
         type:String,
@@ -54,3 +54,6 @@ const schema = new Schema<IMenuItems>({
         default:Date.now,
     }
 })
+
+const MenuItem = mongoose.model<IMenuItems>('MenuItem',schema);
+export default MenuItem;
