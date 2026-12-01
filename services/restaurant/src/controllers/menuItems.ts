@@ -151,5 +151,40 @@ export const toggleMenuItemAvailability = tryCatch(async(req:AuthenticatedReques
                 message:"Unauthorized, Cann't be updated !"
             });
     }
+    const {itemId} = req.params;
+    if (!itemId){
+        return res.status(400).json(
+            {
+                message:"Missing item id"
+            });
+    }
+
+    const item = await MenuItem.findById(itemId);
+    if (!item){
+        return res.status(404).json(
+            {
+                message:"Menu item not found"
+            });
+    }
+
+    const restaurant = await Restaurant.findOne({
+        _id:item.restaurantId,
+        ownerId:req.user._id
+    });
     
+    if (!restaurant){
+        return res.status(404).json(
+            {
+                message:"Restaurant not found for this user"
+            });
+    }
+    item.isAvailable = !item.isAvailable;
+    await item.save();
+
+    res.status(200).json(
+        {
+            message:`Item marked as ${item.isAvailable ? "available" : "unavailable"} successfully`,
+            item
+        }
+    );
 })

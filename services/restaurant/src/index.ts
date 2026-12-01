@@ -29,8 +29,9 @@ app.use(express.urlencoded({
     limit: '50mb',
     extended: true
 }));
+
 app.use("/api/restaurant" ,restaurantRoute)
-app.use("/api/items" ,itemsRoutes)
+app.use("/api/item" ,itemsRoutes)
 app.listen(PORT, () => {
   console.log(`Restaurant Service is running on port ${PORT}`);
   connectDB();

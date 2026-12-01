@@ -4,6 +4,8 @@ import axios from "axios";
 import { restaurantService } from "../main";
 import AddRestaurant from "../components/AddRestaurant";
 import RestaurantProfile from "../components/RestaurantProfile";
+import MenuItems from "../components/MenuItems";
+import AddMenuItem from "../components/AddMenuItem";
 
 type SellerTab = "menu" | "add-items" | "sales";
 
@@ -77,8 +79,8 @@ const Restaurant = () => {
           ))}
         </div>
         <div className="p-5">
-            {tab==="menu" && <p>Menu page</p>}
-            {tab==="add-items" && <p>Add Items page</p>}
+            {tab==="menu" && <MenuItems />}
+            {tab==="add-items" && <AddMenuItem />}
             {tab==="sales" && <p>Sales page</p>}
         </div>
       </div>
