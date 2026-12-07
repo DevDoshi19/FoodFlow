@@ -80,7 +80,7 @@ const Restaurant = () => {
         </div>
         <div className="p-5">
             {tab==="menu" && <MenuItems />}
-            {tab==="add-items" && <AddMenuItem />}
+            {tab==="add-items" && <AddMenuItem onItemAdded={()=>{}}/>}
             {tab==="sales" && <p>Sales page</p>}
         </div>
       </div>
