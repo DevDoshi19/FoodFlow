@@ -24,11 +24,20 @@ export const addMenuItems = tryCatch(async(req:AuthenticatedRequest,res)=>{
     }
 
     const {name,description,price} = req.body;
-    if (!name || !description || !price) {
-        return res.status(400).json(
-            {
-                message:"Missing required fields"
-            });
+    
+    const numericPrice = Number(price);
+
+    if (
+        typeof name !== "string" ||
+        !name.trim() ||
+        typeof description !== "string" ||
+        !description.trim() ||
+        !Number.isFinite(numericPrice) ||
+        numericPrice < 0
+    ) {
+        return res.status(400).json({
+            message: "Invalid menu item details"
+        });
     }
 
     const file = req.file;
@@ -38,7 +47,7 @@ export const addMenuItems = tryCatch(async(req:AuthenticatedRequest,res)=>{
         });
     }
 
-    const fileBuffer = getBuffer(file);
+    const fileBuffer = getBuffer(file!);
 
     if (!fileBuffer?.content) {
         return res.status(500).json({
@@ -53,12 +62,12 @@ export const addMenuItems = tryCatch(async(req:AuthenticatedRequest,res)=>{
                             )
                     
     const item = await MenuItem.create({
-        name,
-        description,
-        price,
-        restaurantId:restaurant._id,
-        image:uploadResult.url,
-    })
+        name: name.trim(),
+        description: description.trim(),
+        price: numericPrice,
+        restaurantId: restaurant._id,
+        image: uploadResult.url,
+    });
 
     res.status(201).json(
         {
