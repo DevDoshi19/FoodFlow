@@ -1,6 +1,6 @@
 import axios from "axios";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { authService } from "../main";
+import { authService ,restaurantService } from "../main";
 import type { AppContextType, LocationData, User } from "../types";
 import { Toaster } from "react-hot-toast";
 
@@ -42,49 +42,99 @@ export const AppProvider = ({children}:AppProviderProps)=>{
         fetchUser();
     },[]);  
 
+    
     useEffect(() => {
         if (!navigator.geolocation) {
             setCity("Geolocation not supported");
-            return alert("Allow location access to use this app");
+            setLoadingLocation(false);
+            return;
         }
 
-        let isMounted = true; 
+        let isMounted = true;
+
         setLoadingLocation(true);
 
-        navigator.geolocation.getCurrentPosition(async (position) => {
-            if (!isMounted) return;
-            const { latitude, longitude } = position.coords;
-            try{
-                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
-                
-                if (!res.ok) throw new Error(`Server returned status: ${res.status}`);
+        navigator.geolocation.getCurrentPosition(
+            async (position) => {
+                if (!isMounted) return;
 
-                const data = await res.json();
-                // console.log(data);
-                // console.log(data.address.city || data.address.town || data.address.village || "current location");
-                setLocation({
-                    latitude,
-                    longitude,
-                    formattedAddress:data.display_name || "current location"
-                });
-                
-                setCity(data.address.city || data.address.town || data.address.village || "current location");
+                const { latitude, longitude } = position.coords;
+
+                try {
+                    const { data } = await axios.get(
+                        `${restaurantService}/api/location/reverse`,
+                        {
+                            params: {
+                                lat: latitude,
+                                lon: longitude
+                            }
+                        }
+                    );
+
+                    if (!isMounted) return;
+
+                    setLocation({
+                        latitude,
+                        longitude,
+                        formattedAddress:
+                            data.display_name || "Current location"
+                    });
+
+                    const address = data.address || {};
+
+                    setCity(
+                        address.city ||
+                        address.town ||
+                        address.village ||
+                        address.suburb ||
+                        "Current location"
+                    );
+
+                } catch (error) {
+                    console.error("Location lookup failed:", error);
+
+                    if (!isMounted) return;
+
+                    // Keep coordinates even if address lookup fails
+                    setLocation({
+                        latitude,
+                        longitude,
+                        formattedAddress: "Current location"
+                    });
+
+                    setCity("Unable to fetch address");
+
+                } finally {
+                    if (isMounted) {
+                        setLoadingLocation(false);
+                    }
+                }
+            },
+            (error) => {
+                if (!isMounted) return;
+
+                console.error("Geolocation error:", error);
+
+                setCity(
+                    error.code === error.PERMISSION_DENIED
+                        ? "Location permission denied"
+                        : "Unable to get location"
+                );
+
                 setLoadingLocation(false);
-            }catch(error){
-                setLocation({
-                    latitude,
-                    longitude,
-                    formattedAddress:"current location"
-                });
-                setLoadingLocation(false);
-                setCity("Failed to fetch location");
-                console.error(error);
+            },
+            {
+                enableHighAccuracy: false,
+                timeout: 10000,
+                maximumAge: 60000
             }
-        });
-        return () =>{
+        );
+
+        return () => {
             isMounted = false;
-        }
-    },[]);
+        };
+    }, []);
+
 
     return <AppContext.Provider 
             value={
